@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScanSafe - סורק אלרגנים חכם (גרסה מעודכנת)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Heebo -->
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Heebo', sans-serif;
+            background-color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes scanLine {
+            0%, 100% { top: 15%; }
+            50% { top: 82%; }
+        }
+        .scanner-laser {
+            animation: scanLine 2.4s ease-in-out infinite;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulseSOS {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+            50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+        }
+        .sos-pulse {
+            animation: pulseSOS 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-4">
+
+    <!-- App Container (Mobile PWA Frame with Logo Deep Blue Theme) -->
+    <div id="app" class="w-full max-w-[430px] min-h-screen sm:min-h-[844px] sm:rounded-[36px] sm:shadow-2xl sm:border sm:border-slate-700 bg-gradient-to-b from-[#1E3A5F] via-[#172e4c] to-[#112239] flex flex-col relative overflow-hidden text-white">
+
+        <!-- Top Brand Header -->
+        <header class="bg-[#162C49]/95 backdrop-blur-md px-4 pt-3.5 pb-2.5 border-b border-white/10 sticky top-0 z-20">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <!-- Brand Shield & Barcode Logo -->
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 shadow-inner">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-black tracking-tight text-white leading-none">ScanSafe</h1>
+                        <p class="text-[11px] text-sky-200/80 font-medium mt-0.5">סורק אלרגנים חכם למשפחה</p>
+                    </div>
+                </div>
+
+                <!-- Feature 7: Emergency Card / EpiPen SOS Button -->
+                <button onclick="openEmergencyModal()" class="sos-pulse flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 rounded-full text-xs font-extrabold shadow-lg border border-red-400/50 transition active:scale-95">
+                    <i data-lucide="alert-octagon" class="w-4 h-4"></i>
+                    <span>חירום / אפיפן</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Views -->
+        <main class="flex-1 overflow-y-auto pb-24">
+
+            <!-- ==================== SCREEN 1: SCANNER (סריקה) ==================== -->
+            <section id="view-scan" class="p-4 space-y-4">
+                
+                <!-- Active Profile Selector Pills -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-sky-200">בודק בטיחות עבור:</span>
+                        <button onclick="switchTab('profiles')" class="text-xs font-bold text-emerald-400 hover:underline flex items-center gap-0.5">
+                            <span>ניהול פרופילים</span>
+                            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <div id="profile-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                        <!-- Dynamically rendered -->
+                    </div>
+                </div>
+
+                <!-- Camera Viewfinder Mockup -->
+                <div class="relative bg-slate-950 rounded-3xl overflow-hidden shadow-xl border-2 border-white/15 aspect-[16/10] flex flex-col items-center justify-center p-4">
+                    <div class="absolute inset-0 opacity-20 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:16px_16px]"></div>
+                    
+                    <!-- Viewfinder Frame -->
+                    <div class="relative w-56 h-32 border-2 border-emerald-400/80 rounded-2xl flex items-center justify-center bg-white/5 backdrop-blur-[1px]">
+                        <div class="absolute -top-1 -right-1 w-5 h-5 border-t-4 border-r-4 border-emerald-400 rounded-tr-lg"></div>
+                        <div class="absolute -top-1 -left-1 w-5 h-5 border-t-4 border-l-4 border-emerald-400 rounded-tl-lg"></div>
+                        <div class="absolute -bottom-1 -right-1 w-5 h-5 border-b-4 border-r-4 border-emerald-400 rounded-br-lg"></div>
+                        <div class="absolute -bottom-1 -left-1 w-5 h-5 border-b-4 border-l-4 border-emerald-400 rounded-bl-lg"></div>
+
+                        <!-- Simulated Barcode Lines -->
+                        <div class="flex items-center gap-1 opacity-70">
+                            <div class="w-1 h-14 bg-white"></div>
+                            <div class="w-0.5 h-14 bg-white"></div>
+                            <div class="w-2 h-14 bg-white"></div>
+                            <div class="w-0.5 h-14 bg-white"></div>
+                            <div class="w-1.5 h-14 bg-white"></div>
+                            <div class="w-1 h-14 bg-white"></div>
+                            <div class="w-0.5 h-14 bg-white"></div>
+                            <div class="w-2 h-14 bg-white"></div>
+                            <div class="w-1 h-14 bg-white"></div>
+                        </div>
+
+                        <!-- Animated Red/Green Laser -->
+                        <div class="scanner-laser absolute left-2 right-2 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399]"></div>
+                    </div>
+
+                    <p class="relative z-10 text-xs text-slate-200 font-medium mt-3 bg-black/50 px-3 py-1 rounded-full border border-white/10">
+                        כוונו את המצלמה לברקוד שעל גב המוצר
+                    </p>
+                </div>
+
+                <!-- Feature 2 (New): Restaurant Menu Scanner Button -->
+                <button onclick="openMenuScannerModal()" class="w-full bg-gradient-to-l from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white rounded-2xl p-3 shadow-lg border border-white/20 flex items-center justify-between transition active:scale-98">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                            <i data-lucide="utensils" class="w-5 h-5 text-amber-300"></i>
+                        </div>
+                        <div class="text-right">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-black">סריקת תפריט מסעדה (AI)</span>
+                                <span class="text-[9px] font-black bg-amber-400 text-slate-950 px-1.5 py-0.2 rounded-full">חדש</span>
+                            </div>
+                            <p class="text-[11px] text-sky-100">ניתוח מנות + כרטיס בקשה לשף ולמלצר</p>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-left" class="w-5 h-5 text-white/80"></i>
+                </button>
+
+                <!-- Demo Simulation Controls: 3 Side-by-Side Buttons in a High-Contrast White Card -->
+                <div class="bg-white text-slate-900 rounded-2xl p-3.5 shadow-lg border border-slate-200">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-[#1E3A5F]"></i>
+                            הדמיית סריקה מהירה לבדיקה:
+                        </span>
+                        <span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">מצב הדגמה</span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <!-- Green Safe Button -->
+                        <button onclick="simulateScanByStatus('safe')" class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-900 transition active:scale-95 shadow-sm">
+                            <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center mb-1 shadow">
+                                <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
+                            </div>
+                            <span class="text-xs font-black leading-tight">בטוח</span>
+                            <span class="text-[10px] font-semibold text-emerald-700">ירוק</span>
+                        </button>
+
+                        <!-- Orange Caution Button -->
+                        <button onclick="simulateScanByStatus('caution')" class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-orange-50 hover:bg-orange-100 border-2 border-orange-500 text-orange-900 transition active:scale-95 shadow-sm">
+                            <div class="w-7 h-7 rounded-full bg-orange-500 text-white flex items-center justify-center mb-1 shadow">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 stroke-[2.5]"></i>
+                            </div>
+                            <span class="text-xs font-black leading-tight">עלול להכיל</span>
+                            <span class="text-[10px] font-semibold text-orange-700">כתום</span>
+                        </button>
+
+                        <!-- Red Danger Button -->
+                        <button onclick="simulateScanByStatus('danger')" class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-red-50 hover:bg-red-100 border-2 border-red-600 text-red-900 transition active:scale-95 shadow-sm">
+                            <div class="w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center mb-1 shadow">
+                                <i data-lucide="x" class="w-4 h-4 stroke-[3]"></i>
+                            </div>
+                            <span class="text-xs font-black leading-tight">מכיל אלרגן</span>
+                            <span class="text-[10px] font-semibold text-red-700">אדום</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Manual Barcode / Product Search -->
+                <div class="bg-white text-slate-900 rounded-2xl p-3.5 shadow-lg border border-slate-200 space-y-2.5">
+                    <label class="text-xs font-extrabold text-slate-800 block">חיפוש ידני במאגר המוצרים הישראלי:</label>
+                    <div class="relative">
+                        <input type="text" id="product-search-input" oninput="filterProductQuickList(this.value)" placeholder="הקלידו שם מוצר (למשל: במבה, שוקולד מריר, מעדן...)" class="w-full bg-slate-100 text-slate-900 placeholder-slate-500 text-xs font-medium rounded-xl pr-9 pl-3 py-2.5 border border-slate-200 focus:outline-none focus:border-[#1E3A5F] focus:bg-white transition">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-2.5"></i>
+                    </div>
+                    <div id="quick-products-list" class="flex flex-wrap gap-1.5 pt-1">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== SCREEN 2: PROFILES (פרופילים) ==================== -->
+            <section id="view-profiles" class="hidden p-4 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-black text-white">פרופילי המשפחה</h2>
+                        <p class="text-xs text-sky-200">הגדרת אלרגנים ורמת רגישות לכל בן בית</p>
+                    </div>
+                    <button onclick="openAddProfileModal()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs px-3 py-2 rounded-xl flex items-center gap-1 shadow-md transition active:scale-95">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>הוסף פרופיל</span>
+                    </button>
+                </div>
+
+                <!-- Profiles List -->
+                <div id="profiles-container" class="space-y-3">
+                    <!-- Rendered dynamically -->
+                </div>
+
+                <!-- Feature 2: Birthday & Party Hosting Kit (ערכת יום הולדת ואירוח) -->
+                <div class="bg-gradient-to-br from-amber-50 to-orange-50 text-slate-900 rounded-2xl p-4 shadow-lg border-2 border-amber-300 space-y-2.5">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow">
+                            <i data-lucide="party-popper" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">פיצ'ר ייחודי להורים</span>
+                            <h3 class="text-sm font-black text-slate-900 mt-1">ערכת יום הולדת ואירוח לוואטסאפ</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed mt-0.5">
+                                הילד מוזמן ליום הולדת או לחבר? שלחו להורה המארח הודעה מוכנה עם רשימת חטיפים בטוחים וקישור סריקה מהיר.
+                            </p>
+                        </div>
+                    </div>
+                    <button onclick="openBirthdayKitModal()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs py-2.5 rounded-xl shadow flex items-center justify-center gap-2 transition active:scale-95">
+                        <i data-lucide="share-2" class="w-4 h-4"></i>
+                        <span>צור ערכת אירוח בטוחה לשליחה</span>
+                    </button>
+                </div>
+
+                <!-- Feature 5 (New): Travel & Flight Allergy Passport (דרכון אלרגיות לחו״ל) -->
+                <div class="bg-gradient-to-br from-sky-50 to-indigo-50 text-slate-900 rounded-2xl p-4 shadow-lg border-2 border-sky-300 space-y-2.5">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-[#1E3A5F] text-white flex items-center justify-center shrink-0 shadow">
+                            <i data-lucide="plane" class="w-5 h-5 text-sky-300"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-extrabold bg-sky-200 text-[#1E3A5F] px-2 py-0.5 rounded-full">מצב טיסה וחו״ל</span>
+                            <h3 class="text-sm font-black text-slate-900 mt-1">דרכון אלרגיות בינלאומי מתורגם</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed mt-0.5">
+                                טסים לחו״ל? הציגו למלצר או לדיילת כרטיס רפואי ברור בשפת המקום (אנגלית, איטלקית, יוונית, ספרדית ותאילנדית).
+                            </p>
+                        </div>
+                    </div>
+                    <button onclick="openTravelPassportModal()" class="w-full bg-[#1E3A5F] hover:bg-[#162C49] text-white font-extrabold text-xs py-2.5 rounded-xl shadow flex items-center justify-center gap-2 transition active:scale-95">
+                        <i data-lucide="globe" class="w-4 h-4 text-sky-300"></i>
+                        <span>פתח דרכון אלרגיות מתורגם</span>
+                    </button>
+                </div>
+
+                <!-- Caregiver Quick Share Card -->
+                <div class="bg-white text-slate-900 rounded-2xl p-4 shadow-lg border border-slate-200 space-y-2.5">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-sky-100 text-[#1E3A5F] flex items-center justify-center shrink-0">
+                            <i data-lucide="users" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-black text-slate-900">שיתוף מהיר לסבתא / בייביסיטר</h3>
+                            <p class="text-xs text-slate-500">סריקה מיידית מול הפרופיל של הילד ללא צורך בהרשמה</p>
+                        </div>
+                    </div>
+                    <button onclick="copyCaregiverLink()" class="w-full bg-[#1E3A5F] hover:bg-[#162C49] text-white font-bold text-xs py-2.5 rounded-xl flex items-center justify-center gap-2 transition">
+                        <i data-lucide="link" class="w-4 h-4"></i>
+                        <span>העתק קישור סריקה למטפל</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ==================== SCREEN 3: HISTORY (היסטוריה) ==================== -->
+            <section id="view-history" class="hidden p-4 space-y-4">
+                <div>
+                    <h2 class="text-lg font-black text-white">היסטוריית סריקות ומועדפים</h2>
+                    <p class="text-xs text-sky-200">מעקב אחר מוצרים שנסרקו ורשימת הבטוחים שלנו</p>
+                </div>
+
+                <!-- Filter Tabs -->
+                <div class="grid grid-cols-2 gap-2 bg-[#112239] p-1 rounded-xl border border-white/10">
+                    <button id="hist-tab-all" onclick="setHistoryFilter('all')" class="py-2 rounded-lg text-xs font-extrabold bg-white text-[#1E3A5F] shadow transition">
+                        כל הסריקות
+                    </button>
+                    <button id="hist-tab-fav" onclick="setHistoryFilter('favorites')" class="py-2 rounded-lg text-xs font-extrabold text-sky-200 hover:text-white transition">
+                        הבטוחים שלנו ⭐
+                    </button>
+                </div>
+
+                <div id="history-list" class="space-y-2.5">
+                    <!-- Rendered dynamically -->
+                </div>
+            </section>
+
+            <!-- ==================== SCREEN 4: SETTINGS & PLANS (הגדרות) ==================== -->
+            <section id="view-settings" class="hidden p-4 space-y-4">
+                <div>
+                    <h2 class="text-lg font-black text-white">מסלולי מנוי והגדרות</h2>
+                    <p class="text-xs text-sky-200">בחרו את המסלול המתאים עבורכם</p>
+                </div>
+
+                <!-- Personal Plan Card (19.90 ILS) -->
+                <div id="plan-card-personal" onclick="selectSubscriptionPlan('personal')" class="cursor-pointer bg-white text-slate-900 rounded-2xl p-4 shadow-lg border-2 border-slate-200 transition relative">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-[11px] font-extrabold bg-sky-100 text-[#1E3A5F] px-2.5 py-0.5 rounded-full">למבוגרים עצמאיים</span>
+                            <h3 class="text-base font-black text-slate-900 mt-1.5">מנוי חודשי אישי (Personal)</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">פרופיל אישי אחד, סריקות ללא הגבלה וחלופות בטוחות</p>
+                        </div>
+                        <div class="text-left">
+                            <span class="text-xl font-black text-[#1E3A5F]">₪19.90</span>
+                            <span class="text-[11px] text-slate-500 block">לחודש</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                        <span class="text-slate-600 font-medium">✓ זיהוי רכיבים נסתרים וכשרות</span>
+                        <span id="badge-plan-personal" class="font-bold text-slate-400">בחר מסלול</span>
+                    </div>
+                </div>
+
+                <!-- Family Plan Card (29.90 ILS) -->
+                <div id="plan-card-family" onclick="selectSubscriptionPlan('family')" class="cursor-pointer bg-white text-slate-900 rounded-2xl p-4 shadow-lg border-2 border-emerald-500 transition relative">
+                    <div class="absolute -top-2.5 left-4 bg-emerald-500 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow">
+                        הכי פופולרי להורים
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-[11px] font-extrabold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">שקט נפשי לכל המשפחה</span>
+                            <h3 class="text-base font-black text-slate-900 mt-1.5">מנוי משפחתי (Family Plan)</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">עד 6 פרופילים, סריקה משולבת, ערכת יום הולדת ושיתוף למטפלים</p>
+                        </div>
+                        <div class="text-left">
+                            <span class="text-xl font-black text-emerald-600">₪29.90</span>
+                            <span class="text-[11px] text-slate-500 block">לחודש</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                        <span class="text-slate-600 font-medium">✓ כולל התראות חירום ושיתוף סבתא</span>
+                        <span id="badge-plan-family" class="font-extrabold text-emerald-600">✓ פעיל כעת</span>
+                    </div>
+                </div>
+
+                <!-- Kosher Cross-Check Setting -->
+                <div class="bg-white text-slate-900 rounded-2xl p-4 shadow-lg border border-slate-200 flex items-center justify-between">
+                    <div class="pl-3">
+                        <h4 class="text-xs font-black text-slate-900">הצלבת כשרות חכמה ("חזקת חלבי")</h4>
+                        <p class="text-[11px] text-slate-500 mt-0.5">התרעה אוטומטית כאשר מוצר פרווה מיוצר בקו ייצור חלבי</p>
+                    </div>
+                    <input type="checkbox" checked class="w-5 h-5 accent-emerald-600 rounded cursor-pointer">
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Sticky Bottom Navigation Bar -->
+        <nav class="bg-[#162C49]/95 backdrop-blur-md border-t border-white/10 px-2 py-2 grid grid-cols-4 gap-1 sticky bottom-0 z-20">
+            <button onclick="switchTab('scan')" id="nav-scan" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-400 bg-white/10 font-extrabold transition">
+                <i data-lucide="scan-barcode" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[11px]">סריקה</span>
+            </button>
+            <button onclick="switchTab('profiles')" id="nav-profiles" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-sky-200/70 hover:text-white font-semibold transition">
+                <i data-lucide="users" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[11px]">פרופילים</span>
+            </button>
+            <button onclick="switchTab('history')" id="nav-history" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-sky-200/70 hover:text-white font-semibold transition">
+                <i data-lucide="history" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[11px]">היסטוריה</span>
+            </button>
+            <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-sky-200/70 hover:text-white font-semibold transition">
+                <i data-lucide="settings" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[11px]">הגדרות</span>
+            </button>
+        </nav>
+
+        <!-- ==================== MODAL 1: SCAN RESULT DRAWER ==================== -->
+        <div id="result-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white text-slate-900 w-full max-w-[430px] rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col animate-slide-up">
+                <!-- Dynamic Status Header -->
+                <div id="result-banner" class="p-5 text-white flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div id="result-icon-wrap" class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+                            <i id="result-icon" data-lucide="check-circle-2" class="w-7 h-7"></i>
+                        </div>
+                        <div>
+                            <span id="result-profile-tag" class="text-[11px] font-bold bg-black/20 px-2.5 py-0.5 rounded-full"></span>
+                            <h3 id="result-title" class="text-xl font-black mt-1 leading-tight"></h3>
+                        </div>
+                    </div>
+                    <button onclick="closeResultModal()" class="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center hover:bg-black/30">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="p-4 overflow-y-auto space-y-4">
+                    <!-- Product Header -->
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div>
+                            <span id="result-brand" class="text-xs font-bold text-slate-400"></span>
+                            <h4 id="result-product-name" class="text-base font-black text-slate-900"></h4>
+                            <span id="result-barcode" class="text-[11px] text-slate-400 font-mono"></span>
+                        </div>
+                        <span id="result-kosher-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200"></span>
+                    </div>
+
+                    <!-- Feature 4: Smart Kosher Cross-Check Alert -->
+                    <div id="result-kosher-alert" class="hidden bg-indigo-50 border-r-4 border-indigo-600 p-3 rounded-xl text-xs text-indigo-950">
+                        <div class="font-extrabold flex items-center gap-1.5 text-indigo-800 mb-0.5">
+                            <i data-lucide="info" class="w-4 h-4"></i>
+                            <span>הצלבת כשרות חכמה (פרווה vs. חלבי):</span>
+                        </div>
+                        <p id="result-kosher-alert-text" class="leading-relaxed"></p>
+                    </div>
+
+                    <!-- Allergen & Ingredients Analysis -->
+                    <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-2">
+                        <h5 class="text-xs font-extrabold text-slate-800">ניתוח רכיבים ואלרגנים:</h5>
+                        <p id="result-allergen-summary" class="text-xs font-bold"></p>
+                        <p id="result-ingredients-text" class="text-[11px] text-slate-600 leading-relaxed"></p>
+                    </div>
+
+                    <!-- Safe Alternatives (Shown on Red / Orange) -->
+                    <div id="result-alternatives-box" class="hidden space-y-2">
+                        <h5 class="text-xs font-black text-emerald-800 flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+                            <span>חלופות בטוחות באותה קטגוריה (ירוק):</span>
+                        </h5>
+                        <div id="result-alternatives-list" class="space-y-2">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button id="btn-save-fav" onclick="toggleCurrentFavorite()" class="py-2.5 px-3 rounded-xl border-2 border-emerald-600 text-emerald-700 font-extrabold text-xs flex items-center justify-center gap-1.5 hover:bg-emerald-50 transition">
+                            <i data-lucide="star" class="w-4 h-4"></i>
+                            <span>שמור במועדפים</span>
+                        </button>
+                        <button onclick="closeResultModal()" class="py-2.5 px-3 rounded-xl bg-[#1E3A5F] text-white font-extrabold text-xs flex items-center justify-center gap-1.5 hover:bg-[#162C49] transition">
+                            <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+                            <span>סרוק מוצר נוסף</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 2: FEATURE 7 - EMERGENCY / EPIPEN CARD ==================== -->
+        <div id="emergency-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white text-slate-900 w-full max-w-[400px] rounded-3xl overflow-hidden shadow-2xl border-2 border-red-500">
+                <div class="bg-red-600 text-white p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <i data-lucide="alert-octagon" class="w-6 h-6"></i>
+                        <div>
+                            <h3 class="text-base font-black leading-none">כרטיס חירום ופרוטוקול אפיפן</h3>
+                            <p class="text-[11px] text-red-100 mt-1">פעולה מיידית במקרה של חשיפה לאלרגן</p>
+                        </div>
+                    </div>
+                    <button onclick="closeEmergencyModal()" class="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="p-4 space-y-3.5">
+                    <!-- Active Child Emergency Summary -->
+                    <div class="bg-red-50 border border-red-200 rounded-2xl p-3">
+                        <span class="text-[11px] font-bold text-red-700">פרופיל פעיל:</span>
+                        <p id="emergency-profile-info" class="text-sm font-black text-red-950 mt-0.5"></p>
+                    </div>
+
+                    <!-- 3-Step EpiPen Guide -->
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-black text-slate-800">3 שלבים להזרקת מזרק אפיפן (EpiPen):</h4>
+                        <div class="flex items-start gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <span class="w-6 h-6 rounded-full bg-red-600 text-white text-xs font-black flex items-center justify-center shrink-0">1</span>
+                            <p class="text-xs text-slate-700"><strong>שלוף נצרה:</strong> אחוז במזרק ביד חזקה והסר את הנצרה הכחולה במשיכה ישרה.</p>
+                        </div>
+                        <div class="flex items-start gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <span class="w-6 h-6 rounded-full bg-red-600 text-white text-xs font-black flex items-center justify-center shrink-0">2</span>
+                            <p class="text-xs text-slate-700"><strong>הצמד לירך:</strong> הצמד את הקצה הכתום בחוזקה לצד החיצוני של הירך (ניתן גם דרך בגד) עד שיישמע "קליק".</p>
+                        </div>
+                        <div class="flex items-start gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <span class="w-6 h-6 rounded-full bg-red-600 text-white text-xs font-black flex items-center justify-center shrink-0">3</span>
+                            <p class="text-xs text-slate-700"><strong>המתן 10 שניות וחייג 101:</strong> החזק צמוד לירך 10 שניות, הוצא ועסה את המקום.</p>
+                        </div>
+                    </div>
+
+                    <!-- Call MDA 101 Button -->
+                    <a href="tel:101" class="w-full bg-red-600 hover:bg-red-700 text-white font-black text-sm py-3 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition">
+                        <i data-lucide="phone-call" class="w-5 h-5"></i>
+                        <span>חיוג מיידי למד"א (101)</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 3: FEATURE 2 - BIRTHDAY & PARTY KIT ==================== -->
+        <div id="birthday-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white text-slate-900 w-full max-w-[400px] rounded-3xl overflow-hidden shadow-2xl">
+                <div class="bg-amber-500 text-white p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="party-popper" class="w-6 h-6"></i>
+                        <h3 class="text-base font-black">ערכת אירוח ויום הולדת</h3>
+                    </div>
+                    <button onclick="closeBirthdayModal()" class="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="p-4 space-y-3">
+                    <p class="text-xs text-slate-600">הודעה מוכנה להעתקה ושליחה בוואטסאפ להורה המארח:</p>
+                    <textarea id="birthday-message-text" rows="8" readonly class="w-full bg-amber-50/70 border border-amber-200 rounded-2xl p-3 text-xs text-slate-800 leading-relaxed focus:outline-none"></textarea>
+                    
+                    <button onclick="copyBirthdayMessage()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-3 rounded-xl shadow flex items-center justify-center gap-2 transition">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>העתק הודעה לשליחה בוואטסאפ</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 4: ADD PROFILE ==================== -->
+        <div id="add-profile-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white text-slate-900 w-full max-w-[400px] rounded-3xl overflow-hidden shadow-2xl">
+                <div class="bg-[#1E3A5F] text-white p-4 flex items-center justify-between">
+                    <h3 class="text-base font-black">הוספת פרופיל חדש</h3>
+                    <button onclick="closeAddProfileModal()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="p-4 space-y-3">
+                    <div>
+                        <label class="text-xs font-bold text-slate-700 block mb-1">שם בן המשפחה:</label>
+                        <input type="text" id="new-profile-name" placeholder="למשל: נועם" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-700 block mb-1.5">בחרו אלרגנים לחסימה:</label>
+                        <div id="allergen-checkboxes" class="grid grid-cols-2 gap-2 text-xs">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 cursor-pointer">
+                        <input type="checkbox" id="new-profile-strict" checked class="w-4 h-4 accent-emerald-600">
+                        <span class="text-xs font-bold text-slate-800">חסימה מחמירה (כולל "עלול להכיל")</span>
+                    </label>
+                    <button onclick="saveNewProfile()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-3 rounded-xl shadow">
+                        שמור פרופיל
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 5: RESTAURANT MENU SCANNER & CHEF CARD ==================== -->
+        <div id="menu-scanner-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white text-slate-900 w-full max-w-[430px] rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+                <div class="bg-gradient-to-l from-indigo-700 to-[#1E3A5F] text-white p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <i data-lucide="utensils" class="w-5 h-5 text-amber-300"></i>
+                        <div>
+                            <h3 class="text-base font-black leading-none">ניתוח תפריט מסעדה (AI)</h3>
+                            <p id="menu-profile-subtitle" class="text-[11px] text-sky-200 mt-1"></p>
+                        </div>
+                    </div>
+                    <button onclick="closeMenuScannerModal()" class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="p-4 overflow-y-auto space-y-3">
+                    <div class="bg-slate-100 rounded-xl p-2.5 flex items-center justify-between text-xs">
+                        <span class="font-bold text-slate-700">תפריט שנסרק: <strong>ביסטרו איטלקי / בית קפה</strong></span>
+                        <span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">נותח ע״י AI</span>
+                    </div>
+
+                    <!-- Analyzed Dishes List -->
+                    <div id="menu-dishes-list" class="space-y-2">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <!-- Chef Card Box -->
+                    <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-3.5 space-y-2 mt-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-amber-950 flex items-center gap-1.5">
+                                <i data-lucide="chef-hat" class="w-4 h-4 text-amber-600"></i>
+                                כרטיס בקשה להצגה למלצר / שף:
+                            </span>
+                        </div>
+                        <p id="chef-card-text" class="text-xs font-bold text-slate-800 bg-white p-2.5 rounded-xl border border-amber-200 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 6: TRAVEL & FLIGHT ALLERGY PASSPORT ==================== -->
+        <div id="travel-passport-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white text-slate-900 w-full max-w-[410px] rounded-3xl overflow-hidden shadow-2xl border-2 border-sky-400">
+                <div class="bg-[#1E3A5F] text-white p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <i data-lucide="plane" class="w-6 h-6 text-sky-300"></i>
+                        <div>
+                            <h3 class="text-base font-black leading-none">דרכון אלרגיות לחו״ל</h3>
+                            <p class="text-[11px] text-sky-200 mt-1">הציגו למלצר, לשף או לצוות הטיסה</p>
+                        </div>
+                    </div>
+                    <button onclick="closeTravelPassportModal()" class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="p-4 space-y-3">
+                    <!-- Language Selector Pills -->
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1" id="travel-lang-pills">
+                        <button onclick="setTravelLang('en')" data-lang="en" class="travel-lang-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#1E3A5F] text-white">🇬🇧 English</button>
+                        <button onclick="setTravelLang('it')" data-lang="it" class="travel-lang-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700">🇮🇹 Italiano</button>
+                        <button onclick="setTravelLang('el')" data-lang="el" class="travel-lang-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700">🇬🇷 Ελληνικά</button>
+                        <button onclick="setTravelLang('es')" data-lang="es" class="travel-lang-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700">🇪🇸 Español</button>
+                        <button onclick="setTravelLang('th')" data-lang="th" class="travel-lang-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700">🇹🇭 ไทย</button>
+                    </div>
+
+                    <!-- Translated Medical Warning Card -->
+                    <div dir="ltr" class="bg-red-50 border-2 border-red-500 rounded-2xl p-4 text-left space-y-2.5 shadow-inner">
+                        <div class="flex items-center justify-between border-b border-red-200 pb-2">
+                            <span class="text-xs font-black uppercase tracking-wider text-red-700 flex items-center gap-1.5">
+                                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                                <span id="travel-card-header">SEVERE FOOD ALLERGY</span>
+                            </span>
+                            <span class="text-[11px] font-bold bg-red-600 text-white px-2 py-0.5 rounded-md">EpiPen</span>
+                        </div>
+                        <p id="travel-card-body" class="text-sm font-bold text-slate-900 leading-relaxed"></p>
+                        <div id="travel-allergen-badges" class="flex flex-wrap gap-1.5 pt-1"></div>
+                        <p id="travel-card-footer" class="text-xs font-semibold text-red-800 bg-white/80 p-2 rounded-xl border border-red-200"></p>
+                    </div>
+
+                    <button onclick="closeTravelPassportModal()" class="w-full bg-[#1E3A5F] text-white font-extrabold text-xs py-2.5 rounded-xl">
+                        סגור כרטיס
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl border border-white/15 whitespace-nowrap">
+        </div>
+
+    </div>
+
+    <script>
+        // ==================== MOCK ISRAELI SUPERMARKET DATABASE ====================
+        const ALLERGENS_LIST = ['בוטנים', 'אגוזים', 'חלב', 'גלוטן', 'ביצים', 'שומשום', 'סויה'];
+
+        const PRODUCTS_DB = [
+            {
+                id: 'p1',
+                barcode: '7290000123451',
+                name: 'במבה קלאסית 80 גרם',
+                brand: 'אסם',
+                category: 'חטיפים מלוחים',
+                kosher: 'פרווה',
+                kosherNote: 'פרווה בהשגחת הבד"ץ',
+                allergens: ['בוטנים'],
+                mayContain: [],
+                ingredients: 'בוטנים (50%), תירס, שמן צמחי (דקל), מלח, ויטמינים (B1, B3, B6, B12, חומצה פולית), ברזל.'
+            },
+            {
+                id: 'p2',
+                barcode: '7290000987654',
+                name: 'תפוצ׳יפס טבעי 50 גרם',
+                brand: 'עלית',
+                category: 'חטיפים מלוחים',
+                kosher: 'פרווה',
+                kosherNote: 'פרווה – קו ייצור נקי מבוטנים ואגוזים',
+                allergens: [],
+                mayContain: [],
+                ingredients: 'תפוחי אדמה (62%), שמנים צמחיים (חמניות, קנולה), מלח.'
+            },
+            {
+                id: 'p3',
+                barcode: '7290011223344',
+                name: 'עוגיות שוקולד צ׳יפס קלאסיות',
+                brand: 'אסם',
+                category: 'עוגיות ומתוקים',
+                kosher: 'פרווה (חזקת חלבי)',
+                kosherNote: 'המוצר מסומן כפרווה, אך מיוצר בקו ייצור חלבי ועלול להכיל שאריות חלב, אגוזים ובוטנים.',
+                allergens: ['גלוטן', 'סויה'],
+                mayContain: ['בוטנים', 'אגוזים', 'חלב'],
+                ingredients: 'קמח חיטה (מכיל גלוטן), שוקולד מריר (סוכר, עיסת קקאו, חמאת קקאו, לציטין סויה), סוכר, שמן צמחי, חומרי התפחה.'
+            },
+            {
+                id: 'p4',
+                barcode: '7290055667788',
+                name: 'שוקולד מריר 60% מוצקי קקאו',
+                brand: 'עלית',
+                category: 'עוגיות ומתוקים',
+                kosher: 'פרווה (חזקת חלבי)',
+                kosherNote: 'זהירות לאלרגיים לחלב: המוצר פרווה אך מיוצר בקו חלבי ועלול להכיל חלב ואגוזים.',
+                allergens: ['סויה'],
+                mayContain: ['חלב', 'אגוזים', 'בוטנים'],
+                ingredients: 'עיסת קקאו, סוכר, חמאת קקאו, מתחלב (לציטין סויה), חומרי טעם וריח.'
+            },
+            {
+                id: 'p5',
+                barcode: '7290033445566',
+                name: 'פריכיות תירס דקות עם מלח ים',
+                brand: 'אנרג׳י',
+                category: 'חטיפים מלוחים',
+                kosher: 'פרווה',
+                kosherNote: 'פרווה – ללא חשש חלב',
+                allergens: [],
+                mayContain: [],
+                ingredients: 'תירס (98%), שמן חמניות, מלח ים.'
+            },
+            {
+                id: 'p6',
+                barcode: '7290077889900',
+                name: 'מעדן מילקי שוקולד קצפת',
+                brand: 'שטראוס',
+                category: 'מוצרי חלב ומעדנים',
+                kosher: 'חלבי',
+                kosherNote: 'חלבי (חלב ישראל)',
+                allergens: ['חלב'],
+                mayContain: ['אגוזים'],
+                ingredients: 'חלב מפוסטר, שמנת מתוקה (חלב), סוכר, אבקת קקאו, עמילן מעובד, ג׳לטין.'
+            },
+            {
+                id: 'p7',
+                barcode: '7290044332211',
+                name: 'מעדן סויה בטעם שוקולד',
+                brand: 'אלפרו',
+                category: 'מוצרי חלב ומעדנים',
+                kosher: 'פרווה',
+                kosherNote: 'פרווה למהדרין – מתאים לאלרגיים לחלב',
+                allergens: ['סויה'],
+                mayContain: [],
+                ingredients: 'בסיס סויה (מים, פולי סויה מקולפים), סוכר, קקאו דל שומן, סידן, מייצבים.'
+            },
+            {
+                id: 'p8',
+                barcode: '7290099887766',
+                name: 'עוגיות חיוכים בטעם שוקו (ללא חשש אגוזים)',
+                brand: 'מן',
+                category: 'עוגיות ומתוקים',
+                kosher: 'פרווה',
+                kosherNote: 'פרווה – קו ייצור נקי מבוטנים, אגוזים וחלב',
+                allergens: ['גלוטן', 'סויה'],
+                mayContain: [],
+                ingredients: 'קמח חיטה (גלוטן), סוכר, שמן צמחי, אבקת קקאו, לציטין סויה, מלח.'
+            }
+        ];
+
+        // ==================== STATE MANAGEMENT ====================
+        let state = {
+            profiles: JSON.parse(localStorage.getItem('scansafe_profiles')) || [
+                { id: 'prof1', name: 'איתי (בן 6)', allergens: ['בוטנים', 'אגוזים'], strict: true },
+                { id: 'prof2', name: 'מאיה (בת 9)', allergens: ['חלב'], strict: true }
+            ],
+            activeProfileId: localStorage.getItem('scansafe_active_profile') || 'prof1',
+            history: JSON.parse(localStorage.getItem('scansafe_history')) || [],
+            favorites: JSON.parse(localStorage.getItem('scansafe_favorites')) || ['p2', 'p5'],
+            historyFilter: 'all',
+            subscriptionPlan: localStorage.getItem('scansafe_plan') || 'family',
+            currentProduct: null
+        };
+
+        function saveState() {
+            localStorage.setItem('scansafe_profiles', JSON.stringify(state.profiles));
+            localStorage.setItem('scansafe_active_profile', state.activeProfileId);
+            localStorage.setItem('scansafe_history', JSON.stringify(state.history));
+            localStorage.setItem('scansafe_favorites', JSON.stringify(state.favorites));
+            localStorage.setItem('scansafe_plan', state.subscriptionPlan);
+        }
+
+        // ==================== ALLERGEN EVALUATION ENGINE ====================
+        function evaluateProduct(product, profileId) {
+            let targetAllergens = [];
+            let strictMode = false;
+            let profileLabel = '';
+
+            if (profileId === 'combined') {
+                profileLabel = 'כל המשפחה';
+                state.profiles.forEach(p => {
+                    targetAllergens.push(...p.allergens);
+                    if (p.strict) strictMode = true;
+                });
+                targetAllergens = [...new Set(targetAllergens)];
+            } else {
+                const prof = state.profiles.find(p => p.id === profileId) || state.profiles[0];
+                profileLabel = prof.name;
+                targetAllergens = prof.allergens;
+                strictMode = prof.strict;
+            }
+
+            const matchedDirect = product.allergens.filter(a => targetAllergens.includes(a));
+            const matchedTraces = product.mayContain.filter(a => targetAllergens.includes(a));
+
+            if (matchedDirect.length > 0) {
+                return {
+                    status: 'danger',
+                    profileLabel,
+                    matchedDirect,
+                    matchedTraces
+                };
+            }
+            if (matchedTraces.length > 0) {
+                return {
+                    status: 'caution',
+                    profileLabel,
+                    matchedDirect: [],
+                    matchedTraces
+                };
+            }
+            return {
+                status: 'safe',
+                profileLabel,
+                matchedDirect: [],
+                matchedTraces: []
+            };
+        }
+
+        // ==================== RENDERING FUNCTIONS ====================
+        function renderProfilePills() {
+            const container = document.getElementById('profile-pills');
+            let html = '';
+
+            state.profiles.forEach(p => {
+                const isActive = state.activeProfileId === p.id;
+                html += `
+                    <button onclick="selectActiveProfile('${p.id}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold transition flex items-center gap-1.5 border ${isActive ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md' : 'bg-white/10 text-white border-white/15 hover:bg-white/20'}">
+                        <span>${p.name}</span>
+                        <span class="text-[10px] opacity-80">(${p.allergens.join(', ')})</span>
+                    </button>
+                `;
+            });
+
+            const isCombined = state.activeProfileId === 'combined';
+            html += `
+                <button onclick="selectActiveProfile('combined')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold transition flex items-center gap-1 border ${isCombined ? 'bg-sky-400 text-slate-950 border-sky-300 shadow-md' : 'bg-white/10 text-sky-200 border-white/15 hover:bg-white/20'}">
+                    <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                    <span>כל המשפחה</span>
+                </button>
+            `;
+
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        function filterProductQuickList(query = '') {
+            const container = document.getElementById('quick-products-list');
+            const filtered = PRODUCTS_DB.filter(p => p.name.includes(query) || p.brand.includes(query));
+            container.innerHTML = filtered.map(p => `
+                <button onclick="openProductResult('${p.id}')" class="text-[11px] font-bold bg-slate-100 hover:bg-[#1E3A5F] hover:text-white text-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-200 transition">
+                    ${p.name}
+                </button>
+            `).join('');
+        }
+
+        function renderProfilesScreen() {
+            const container = document.getElementById('profiles-container');
+            container.innerHTML = state.profiles.map(p => `
+                <div class="bg-white text-slate-900 rounded-2xl p-4 shadow-lg border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-sm font-black text-slate-900">${p.name}</h3>
+                            ${p.strict ? '<span class="text-[10px] font-extrabold bg-red-100 text-red-700 px-2 py-0.5 rounded-full">חסימת עקבות מחמירה</span>' : ''}
+                        </div>
+                        <div class="flex flex-wrap gap-1 mt-2">
+                            ${p.allergens.map(a => `<span class="text-[11px] font-bold bg-slate-100 text-slate-800 px-2 py-0.5 rounded-md border border-slate-200">${a}</span>`).join('')}
+                        </div>
+                    </div>
+                    <button onclick="selectActiveProfile('${p.id}'); switchTab('scan');" class="text-xs font-extrabold text-[#1E3A5F] bg-sky-50 hover:bg-sky-100 px-3 py-2 rounded-xl border border-sky-200">
+                        סרוק עבורו
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function renderHistoryScreen() {
+            const container = document.getElementById('history-list');
+            let items = state.history;
+
+            if (state.historyFilter === 'favorites') {
+                items = state.favorites.map(favId => {
+                    const prod = PRODUCTS_DB.find(p => p.id === favId);
+                    return prod ? { productId: prod.id, date: 'שמור במועדפים' } : null;
+                }).filter(Boolean);
+            }
+
+            if (items.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white/10 border border-white/15 rounded-2xl p-6 text-center text-sky-200 text-xs">
+                        עדיין אין מוצרים להצגה כאן. בצעו סריקה ראשונה במסך הסריקה!
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = items.map(item => {
+                const prod = PRODUCTS_DB.find(p => p.id === item.productId);
+                if (!prod) return '';
+                const evalRes = evaluateProduct(prod, state.activeProfileId);
+                const badgeMap = {
+                    safe: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                    caution: 'bg-orange-100 text-orange-800 border-orange-300',
+                    danger: 'bg-red-100 text-red-800 border-red-300'
+                };
+                const labelMap = { safe: 'בטוח', caution: 'עלול להכיל', danger: 'מכיל אלרגן' };
+
+                return `
+                    <div onclick="openProductResult('${prod.id}')" class="cursor-pointer bg-white text-slate-900 rounded-2xl p-3.5 shadow flex items-center justify-between border border-slate-200">
+                        <div>
+                            <h4 class="text-xs font-black text-slate-900">${prod.name}</h4>
+                            <span class="text-[11px] text-slate-500">${prod.brand} • ${item.date}</span>
+                        </div>
+                        <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full border ${badgeMap[evalRes.status]}">
+                            ${labelMap[evalRes.status]}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== INTERACTIONS & SIMULATIONS ====================
+        function selectActiveProfile(id) {
+            state.activeProfileId = id;
+            saveState();
+            renderProfilePills();
+        }
+
+        function simulateScanByStatus(desiredStatus) {
+            // Find a product matching the requested status for the active profile
+            let match = PRODUCTS_DB.find(p => evaluateProduct(p, state.activeProfileId).status === desiredStatus);
+            if (!match) {
+                // Fallback if current profile doesn't match one of the statuses
+                if (desiredStatus === 'safe') match = PRODUCTS_DB[1];
+                if (desiredStatus === 'caution') match = PRODUCTS_DB[2];
+                if (desiredStatus === 'danger') match = PRODUCTS_DB[0];
+            }
+            openProductResult(match.id);
+        }
+
+        function openProductResult(productId) {
+            const product = PRODUCTS_DB.find(p => p.id === productId);
+            if (!product) return;
+            state.currentProduct = product;
+
+            // Save to history
+            const now = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+            state.history.unshift({ productId: product.id, date: `היום, ${now}` });
+            if (state.history.length > 20) state.history.pop();
+            saveState();
+
+            const evalRes = evaluateProduct(product, state.activeProfileId);
+            const banner = document.getElementById('result-banner');
+            const icon = document.getElementById('result-icon');
+            const title = document.getElementById('result-title');
+            const summary = document.getElementById('result-allergen-summary');
+
+            banner.className = 'p-5 text-white flex items-center justify-between ';
+            if (evalRes.status === 'safe') {
+                banner.classList.add('bg-emerald-600');
+                icon.setAttribute('data-lucide', 'check-circle-2');
+                title.textContent = 'בטוח לצריכה!';
+                summary.className = 'text-xs font-extrabold text-emerald-700';
+                summary.textContent = `✓ לא זוהו אלרגנים או אזהרות עקבות עבור ${evalRes.profileLabel}.`;
+            } else if (evalRes.status === 'caution') {
+                banner.classList.add('bg-orange-500');
+                icon.setAttribute('data-lucide', 'alert-triangle');
+                title.textContent = 'זהירות – עלול להכיל';
+                summary.className = 'text-xs font-extrabold text-orange-700';
+                summary.textContent = `⚠ עלול להכיל עקבות של: ${evalRes.matchedTraces.join(', ')}`;
+            } else {
+                banner.classList.add('bg-red-600');
+                icon.setAttribute('data-lucide', 'x-octagon');
+                title.textContent = `סכנה – לא בטוח!`;
+                summary.className = 'text-xs font-extrabold text-red-700';
+                summary.textContent = `✕ המוצר מכיל: ${evalRes.matchedDirect.join(', ')}`;
+            }
+
+            document.getElementById('result-profile-tag').textContent = `נבדק עבור: ${evalRes.profileLabel}`;
+            document.getElementById('result-brand').textContent = product.brand;
+            document.getElementById('result-product-name').textContent = product.name;
+            document.getElementById('result-barcode').textContent = `ברקוד: ${product.barcode}`;
+            document.getElementById('result-kosher-badge').textContent = `כשרות: ${product.kosher}`;
+            document.getElementById('result-ingredients-text').textContent = `רכיבים: ${product.ingredients}`;
+
+            // Feature 4: Kosher Cross-Check Alert
+            const kosherAlert = document.getElementById('result-kosher-alert');
+            if (product.kosher.includes('חזקת חלבי') || product.mayContain.includes('חלב')) {
+                kosherAlert.classList.remove('hidden');
+                document.getElementById('result-kosher-alert-text').textContent = product.kosherNote;
+            } else {
+                kosherAlert.classList.add('hidden');
+            }
+
+            // Safe Alternatives in Same Category
+            const altBox = document.getElementById('result-alternatives-box');
+            const altList = document.getElementById('result-alternatives-list');
+            if (evalRes.status !== 'safe') {
+                const safeAlts = PRODUCTS_DB.filter(p => 
+                    p.id !== product.id && 
+                    p.category === product.category && 
+                    evaluateProduct(p, state.activeProfileId).status === 'safe'
+                );
+                if (safeAlts.length > 0) {
+                    altBox.classList.remove('hidden');
+                    altList.innerHTML = safeAlts.map(alt => `
+                        <div onclick="openProductResult('${alt.id}')" class="cursor-pointer bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl p-2.5 flex items-center justify-between transition">
+                            <div>
+                                <p class="text-xs font-black text-emerald-950">${alt.name}</p>
+                                <span class="text-[10px] text-emerald-700">${alt.brand} • כשרות: ${alt.kosher}</span>
+                            </div>
+                            <span class="bg-emerald-600 text-white text-[10px] font-extrabold px-2 py-1 rounded-lg">בטוח ✓</span>
+                        </div>
+                    `).join('');
+                } else {
+                    altBox.classList.add('hidden');
+                }
+            } else {
+                altBox.classList.add('hidden');
+            }
+
+            updateFavoriteButtonUI();
+            document.getElementById('result-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeResultModal() {
+            document.getElementById('result-modal').classList.add('hidden');
+        }
+
+        function toggleCurrentFavorite() {
+            if (!state.currentProduct) return;
+            const idx = state.favorites.indexOf(state.currentProduct.id);
+            if (idx > -1) {
+                state.favorites.splice(idx, 1);
+                showToast('הוסר מרשימת המועדפים');
+            } else {
+                state.favorites.push(state.currentProduct.id);
+                showToast('נשמר ברשימת המוצרים הבטוחים ⭐');
+            }
+            saveState();
+            updateFavoriteButtonUI();
+        }
+
+        function updateFavoriteButtonUI() {
+            if (!state.currentProduct) return;
+            const isFav = state.favorites.includes(state.currentProduct.id);
+            const btn = document.getElementById('btn-save-fav');
+            btn.innerHTML = isFav 
+                ? `<i data-lucide="star" class="w-4 h-4 fill-emerald-600"></i><span>שמור במועדפים ✓</span>`
+                : `<i data-lucide="star" class="w-4 h-4"></i><span>שמור במועדפים</span>`;
+            lucide.createIcons();
+        }
+
+        // ==================== FEATURE 7: EMERGENCY MODAL ====================
+        function openEmergencyModal() {
+            const prof = state.profiles.find(p => p.id === state.activeProfileId) || state.profiles[0];
+            document.getElementById('emergency-profile-info').textContent = `${prof.name} – אלרגיה חמורה ל: ${prof.allergens.join(', ')}`;
+            document.getElementById('emergency-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeEmergencyModal() {
+            document.getElementById('emergency-modal').classList.add('hidden');
+        }
+
+        // ==================== FEATURE 2: BIRTHDAY & PARTY KIT ====================
+        function openBirthdayModal() {
+            const prof = state.profiles.find(p => p.id === state.activeProfileId) || state.profiles[0];
+            const safeSnacks = PRODUCTS_DB.filter(p => evaluateProduct(p, prof.id).status === 'safe').map(p => `• ${p.name} (${p.brand})`).join('\n');
+
+            const msg = `היי! תודה רבה על ההזמנה ליום ההולדת 🎉\nרק מזכירים של${prof.name} יש אלרגיה ל-${prof.allergens.join(' ו-')}.\n\nכדי שיהיה לכם הכי קל ופשוט, הנה רשימת חטיפים בטוחים שאפשר לקנות בכל מכולת:\n${safeSnacks}\n\nאפשר גם לסרוק כל מוצר בשנייה בקישור של ScanSafe:\nhttps://scansafe.app/party/${prof.id}`;
+
+            document.getElementById('birthday-message-text').value = msg;
+            document.getElementById('birthday-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeBirthdayModal() {
+            document.getElementById('birthday-modal').classList.add('hidden');
+        }
+
+        function copyBirthdayMessage() {
+            const textarea = document.getElementById('birthday-message-text');
+            textarea.select();
+            document.execCommand('copy');
+            showToast('ערכת האירוח הועתקה! מוכן להדבקה בוואטסאפ 🎉');
+            closeBirthdayModal();
+        }
+
+        function copyCaregiverLink() {
+            const dummy = document.createElement('input');
+            document.body.appendChild(dummy);
+            dummy.value = 'https://scansafe.app/caregiver-scan/family-9482';
+            dummy.select();
+            document.execCommand('copy');
+            document.body.removeChild(dummy);
+            showToast('קישור סריקה מהיר לסבתא/בייביסיטר הועתק! 🔗');
+        }
+
+        // ==================== PROFILE CREATION & SUBSCRIPTION ====================
+        function openAddProfileModal() {
+            const box = document.getElementById('allergen-checkboxes');
+            box.innerHTML = ALLERGENS_LIST.map(a => `
+                <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50">
+                    <input type="checkbox" value="${a}" class="new-allergen-cb accent-emerald-600">
+                    <span>${a}</span>
+                </label>
+            `).join('');
+            document.getElementById('add-profile-modal').classList.remove('hidden');
+        }
+
+        function closeAddProfileModal() {
+            document.getElementById('add-profile-modal').classList.add('hidden');
+        }
+
+        function saveNewProfile() {
+            const name = document.getElementById('new-profile-name').value.trim();
+            const selected = Array.from(document.querySelectorAll('.new-allergen-cb:checked')).map(cb => cb.value);
+            const strict = document.getElementById('new-profile-strict').checked;
+
+            if (!name || selected.length === 0) {
+                showToast('נא להזין שם ולבחור לפחות אלרגן אחד');
+                return;
+            }
+
+            const newProf = {
+                id: 'prof_' + Date.now(),
+                name,
+                allergens: selected,
+                strict
+            };
+            state.profiles.push(newProf);
+            state.activeProfileId = newProf.id;
+            saveState();
+            renderProfilePills();
+            renderProfilesScreen();
+            closeAddProfileModal();
+            showToast(`הפרופיל של ${name} נוסף בהצלחה!`);
+        }
+
+        function selectSubscriptionPlan(plan) {
+            state.subscriptionPlan = plan;
+            saveState();
+            const personalCard = document.getElementById('plan-card-personal');
+            const familyCard = document.getElementById('plan-card-family');
+            const personalBadge = document.getElementById('badge-plan-personal');
+            const familyBadge = document.getElementById('badge-plan-family');
+
+            if (plan === 'personal') {
+                personalCard.classList.replace('border-slate-200', 'border-emerald-500');
+                familyCard.classList.replace('border-emerald-500', 'border-slate-200');
+                personalBadge.textContent = '✓ פעיל כעת';
+                personalBadge.className = 'font-extrabold text-emerald-600';
+                familyBadge.textContent = 'בחר מסלול';
+                familyBadge.className = 'font-bold text-slate-400';
+                showToast('עברת למסלול אישי (₪19.90/חודש)');
+            } else {
+                familyCard.classList.replace('border-slate-200', 'border-emerald-500');
+                personalCard.classList.replace('border-emerald-500', 'border-slate-200');
+                familyBadge.textContent = '✓ פעיל כעת';
+                familyBadge.className = 'font-extrabold text-emerald-600';
+                personalBadge.textContent = 'בחר מסלול';
+                personalBadge.className = 'font-bold text-slate-400';
+                showToast('עברת למסלול משפחתי (₪29.90/חודש)');
+            }
+        }
+
+        function setHistoryFilter(filter) {
+            state.historyFilter = filter;
+            const tabAll = document.getElementById('hist-tab-all');
+            const tabFav = document.getElementById('hist-tab-fav');
+            if (filter === 'all') {
+                tabAll.className = 'py-2 rounded-lg text-xs font-extrabold bg-white text-[#1E3A5F] shadow transition';
+                tabFav.className = 'py-2 rounded-lg text-xs font-extrabold text-sky-200 hover:text-white transition';
+            } else {
+                tabFav.className = 'py-2 rounded-lg text-xs font-extrabold bg-white text-[#1E3A5F] shadow transition';
+                tabAll.className = 'py-2 rounded-lg text-xs font-extrabold text-sky-200 hover:text-white transition';
+            }
+            renderHistoryScreen();
+        }
+
+        function switchTab(tabName) {
+            ['scan', 'profiles', 'history', 'settings'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-${t}`);
+                btn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-sky-200/70 hover:text-white font-semibold transition';
+            });
+
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-400 bg-white/10 font-extrabold transition';
+
+            if (tabName === 'profiles') renderProfilesScreen();
+            if (tabName === 'history') renderHistoryScreen();
+            lucide.createIcons();
+        }
+
+        // ==================== FEATURE 2: RESTAURANT MENU SCANNER LOGIC ====================
+        const SAMPLE_MENU_DISHES = [
+            {
+                name: 'פסטה פסטו בזיליקום ופרמזן',
+                desc: 'פסטה טרייה ברוטב בזיליקום, שמן זית, שום, צנוברים וגבינת פרמזן',
+                allergens: ['גלוטן', 'אגוזים', 'חלב'],
+                mayContain: []
+            },
+            {
+                name: 'חזה עוף בגריל עם תפוחי אדמה אפויים',
+                desc: 'נתח חזה עוף מתובל בשמן זית, רוזמרין ומלח ים (ללא רטבים)',
+                allergens: [],
+                mayContain: []
+            },
+            {
+                name: 'שניצל ביתי וצ׳יפס',
+                desc: 'חזה עוף בציפוי פירורי לחם ושומשום, מטוגן בשמן עמוק משותף',
+                allergens: ['גלוטן', 'ביצים', 'שומשום'],
+                mayContain: ['בוטנים', 'אגוזים']
+            },
+            {
+                name: 'סלט ירקות ישראלי קצוץ',
+                desc: 'עגבנייה, מלפפון, בצל סגול, פטרוזיליה, שמן זית ולימון טרי',
+                allergens: [],
+                mayContain: []
+            }
+        ];
+
+        function openMenuScannerModal() {
+            const prof = state.activeProfileId === 'combined'
+                ? { name: 'כל המשפחה', allergens: [...new Set(state.profiles.flatMap(p => p.allergens))] }
+                : (state.profiles.find(p => p.id === state.activeProfileId) || state.profiles[0]);
+
+            document.getElementById('menu-profile-subtitle').textContent = `מותאם לפרופיל: ${prof.name} (${prof.allergens.join(', ')})`;
+
+            const listEl = document.getElementById('menu-dishes-list');
+            listEl.innerHTML = SAMPLE_MENU_DISHES.map(dish => {
+                const direct = dish.allergens.filter(a => prof.allergens.includes(a));
+                const traces = dish.mayContain.filter(a => prof.allergens.includes(a));
+
+                let cardStyle = 'bg-emerald-50 border-emerald-300';
+                let badge = '<span class="text-[10px] font-black bg-emerald-600 text-white px-2 py-0.5 rounded-full shrink-0">בטוח להזמנה ✓</span>';
+                let note = 'ללא אלרגנים מהפרופיל (מומלץ לוודא סביבת עבודה נקייה מול המלצר)';
+
+                if (direct.length > 0) {
+                    cardStyle = 'bg-red-50 border-red-300';
+                    badge = '<span class="text-[10px] font-black bg-red-600 text-white px-2 py-0.5 rounded-full shrink-0">לא בטוח ✕</span>';
+                    note = `מכיל: ${direct.join(', ')}`;
+                } else if (traces.length > 0) {
+                    cardStyle = 'bg-orange-50 border-orange-300';
+                    badge = '<span class="text-[10px] font-black bg-orange-500 text-white px-2 py-0.5 rounded-full shrink-0">סיכון עקבות ⚠</span>';
+                    note = `חשש לזיהום משני / טיגון משותף (${traces.join(', ')})`;
+                }
+
+                return `
+                    <div class="p-3 rounded-2xl border ${cardStyle} space-y-1">
+                        <div class="flex items-start justify-between gap-2">
+                            <h4 class="text-xs font-black text-slate-900">${dish.name}</h4>
+                            ${badge}
+                        </div>
+                        <p class="text-[11px] text-slate-600">${dish.desc}</p>
+                        <p class="text-[11px] font-extrabold text-slate-800 pt-0.5">${note}</p>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('chef-card-text').textContent =
+                `שלום! לילד/ה שלנו (${prof.name}) יש אלרגיה מסכנת חיים ל: ${prof.allergens.join(', ')}. נודה מאוד אם המנה תוכן במשטח נקי, ללא מגע עם רטבים או שמן טיגון משותף המכילים אלרגנים אלו. תודה רבה!`;
+
+            document.getElementById('menu-scanner-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeMenuScannerModal() {
+            document.getElementById('menu-scanner-modal').classList.add('hidden');
+        }
+
+        // ==================== FEATURE 5: TRAVEL ALLERGY PASSPORT LOGIC ====================
+        const TRAVEL_TRANSLATIONS = {
+            en: {
+                header: 'SEVERE FOOD ALLERGY',
+                body: 'I have a life-threatening food allergy. Please ensure my food does NOT contain or come into contact with:',
+                footer: 'Even tiny traces ("May contain") can cause a severe reaction. Please use clean utensils and surfaces. Thank you!',
+                allergens: { 'בוטנים': 'Peanuts', 'אגוזים': 'Tree Nuts', 'חלב': 'Dairy / Milk', 'גלוטן': 'Gluten / Wheat', 'ביצים': 'Eggs', 'שומשום': 'Sesame', 'סויה': 'Soy' }
+            },
+            it: {
+                header: 'GRAVE ALLERGIA ALIMENTARE',
+                body: 'Ho una grave allergia alimentare pericolosa per la vita. Assicurati che il mio cibo NON contenga né entri in contatto con:',
+                footer: 'Anche piccole tracce possono causare una reazione grave. Si prega di utilizzare utensili puliti. Grazie!',
+                allergens: { 'בוטנים': 'Arachidi', 'אגוזים': 'Frutta a guscio', 'חלב': 'Latte / Latticini', 'גלוטן': 'Glutine', 'ביצים': 'Uova', 'שומשום': 'Sesamo', 'סויה': 'Soia' }
+            },
+            el: {
+                header: 'ΣΟΒΑΡΗ ΤΡΟΦΙΚΗ ΑΛΛΕΡΓΙΑ',
+                body: 'Έχω απειλητική για τη ζωή τροφική αλλεργία. Παρακαλώ βεβαιωθείτε ότι το φαγητό μου ΔΕΝ περιέχει:',
+                footer: 'Ακόμη και ίχνη μπορούν να προκαλέσουν σοβαρή αντίδραση. Χρησιμοποιήστε καθαρά σκεύη. Ευχαριστώ!',
+                allergens: { 'בוטנים': 'Φιστίκια', 'אגוזים': 'Ξηροί καρποί', 'חלב': 'Γαλακτοκομικά', 'גלוטן': 'Γλουτένη', 'ביצים': 'Αυγά', 'שומשום': 'Σουσάμι', 'סויה': 'Σόγια' }
+            },
+            es: {
+                header: 'ALERGIA ALIMENTARIA GRAVE',
+                body: 'Tengo una alergia alimentaria potencialmente mortal. Por favor asegúrese de que mi comida NO contenga ni toque:',
+                footer: 'Incluso pequeñas trazas pueden causar una reacción grave. Use utensilios limpios. ¡Muchas gracias!',
+                allergens: { 'בוטנים': 'Cacahuetes / Maní', 'אגוזים': 'Frutos secos', 'חלב': 'Leche / Lácteos', 'גלוטן': 'Gluten', 'ביצים': 'Huevos', 'שומשום': 'Sésamo', 'סויה': 'Soja' }
+            },
+            th: {
+                header: 'อาการแพ้อาหารอย่างรุนแรง',
+                body: 'ฉันมีอาการแพ้อาหารที่อันตรายถึงชีวิต กรุณาตรวจสอบให้แน่ใจว่าอาหารของฉันไม่มีส่วนผสมหรือสัมผัสกับ:',
+                footer: 'แม้เพียงเล็กน้อยอาจทำให้เกิดอาการแพ้อย่างรุนแรง กรุณาใช้อุปกรณ์ที่สะอาด ขอบคุณค่ะ/ครับ',
+                allergens: { 'בוטנים': 'ถั่วลิสง (Peanuts)', 'אגוזים': 'ถั่วเปลือกแข็ง (Nuts)', 'חלב': 'นม (Milk)', 'גלוטן': 'กลูเตน (Gluten)', 'ביצים': 'ไข่ (Eggs)', 'שומשום': 'งา (Sesame)', 'סויה': 'ถั่วเหลือง (Soy)' }
+            }
+        };
+
+        let currentTravelLang = 'en';
+
+        function openTravelPassportModal() {
+            setTravelLang(currentTravelLang);
+            document.getElementById('travel-passport-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeTravelPassportModal() {
+            document.getElementById('travel-passport-modal').classList.add('hidden');
+        }
+
+        function setTravelLang(lang) {
+            currentTravelLang = lang;
+            document.querySelectorAll('.travel-lang-btn').forEach(btn => {
+                if (btn.dataset.lang === lang) {
+                    btn.className = 'travel-lang-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#1E3A5F] text-white shadow';
+                } else {
+                    btn.className = 'travel-lang-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200';
+                }
+            });
+
+            const prof = state.activeProfileId === 'combined'
+                ? { allergens: [...new Set(state.profiles.flatMap(p => p.allergens))] }
+                : (state.profiles.find(p => p.id === state.activeProfileId) || state.profiles[0]);
+
+            const t = TRAVEL_TRANSLATIONS[lang];
+            document.getElementById('travel-card-header').textContent = t.header;
+            document.getElementById('travel-card-body').textContent = t.body;
+            document.getElementById('travel-card-footer').textContent = t.footer;
+
+            document.getElementById('travel-allergen-badges').innerHTML = prof.allergens.map(a => `
+                <span class="bg-red-600 text-white text-xs font-black px-3 py-1 rounded-lg shadow-xs">
+                    🚫 ${t.allergens[a] || a}
+                </span>
+            `).join('');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2800);
+        }
+
+        // ==================== INITIALIZE ====================
+        window.onload = function () {
+            renderProfilePills();
+            filterProductQuickList();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
