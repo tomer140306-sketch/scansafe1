@@ -114,10 +114,16 @@
                         <div class="scanner-laser absolute left-2 right-2 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399]"></div>
                     </div>
 
-                    <p class="relative z-10 text-xs text-slate-200 font-medium mt-3 bg-black/50 px-3 py-1 rounded-full border border-white/10">
+                    <p class="relative z-10 text-xs text-slate-200 font-medium mt-2 bg-black/50 px-3 py-1 rounded-full border border-white/10">
                         כוונו את המצלמה לברקוד שעל גב המוצר
                     </p>
+                    <div id="camera-view" class="absolute inset-0 z-20 bg-black overflow-hidden hidden"><div id="camera-feed" style="position:absolute;top:50%;left:0;right:0;transform:translateY(-50%)"><div id="camera-inner" class="w-full"></div></div></div>
+                    <div id="camera-status" role="status" class="absolute bottom-2 inset-x-3 z-30 text-center text-xs font-bold text-white bg-black/70 rounded-full px-3 py-1.5 hidden"></div>
                 </div>
+
+                <button id="btn-camera" onclick="toggleCamera()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm rounded-2xl p-3.5 shadow-lg flex items-center justify-center gap-2 transition">
+                    <i data-lucide="camera" class="w-5 h-5"></i><span>הפעלת מצלמה וסריקת ברקוד</span>
+                </button>
 
                 <!-- Feature 2 (New): Restaurant Menu Scanner Button -->
                 <button onclick="openMenuScannerModal()" class="w-full bg-gradient-to-l from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white rounded-2xl p-3 shadow-lg border border-white/20 flex items-center justify-between transition active:scale-98">
@@ -152,7 +158,7 @@
                             <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center mb-1 shadow">
                                 <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
                             </div>
-                            <span class="text-xs font-black leading-tight">בטוח</span>
+                            <span class="text-xs font-black leading-tight">לא זוהה</span>
                             <span class="text-[10px] font-semibold text-emerald-700">ירוק</span>
                         </button>
 
@@ -180,7 +186,7 @@
                 <div class="bg-white text-slate-900 rounded-2xl p-3.5 shadow-lg border border-slate-200 space-y-2.5">
                     <label class="text-xs font-extrabold text-slate-800 block">חיפוש ידני במאגר המוצרים הישראלי:</label>
                     <div class="relative">
-                        <input type="text" id="product-search-input" oninput="filterProductQuickList(this.value)" placeholder="הקלידו שם מוצר (למשל: במבה, שוקולד מריר, מעדן...)" class="w-full bg-slate-100 text-slate-900 placeholder-slate-500 text-xs font-medium rounded-xl pr-9 pl-3 py-2.5 border border-slate-200 focus:outline-none focus:border-[#1E3A5F] focus:bg-white transition">
+                        <input type="text" id="product-search-input" oninput="filterProductQuickList(this.value)" placeholder="הקלידו שם מוצר או ברקוד (למשל: במבה, שוקולד מריר, מעדן...)" class="w-full bg-slate-100 text-slate-900 placeholder-slate-500 text-xs font-medium rounded-xl pr-9 pl-3 py-2.5 border border-slate-200 focus:outline-none focus:border-[#1E3A5F] focus:bg-white transition">
                         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-2.5"></i>
                     </div>
                     <div id="quick-products-list" class="flex flex-wrap gap-1.5 pt-1">
@@ -269,7 +275,7 @@
             <section id="view-history" class="hidden p-4 space-y-4">
                 <div>
                     <h2 class="text-lg font-black text-white">היסטוריית סריקות ומועדפים</h2>
-                    <p class="text-xs text-sky-200">מעקב אחר מוצרים שנסרקו ורשימת הבטוחים שלנו</p>
+                    <p class="text-xs text-sky-200">מעקב אחר מוצרים שנסרקו ורשימת המועדפים שלנו</p>
                 </div>
 
                 <!-- Filter Tabs -->
@@ -278,7 +284,7 @@
                         כל הסריקות
                     </button>
                     <button id="hist-tab-fav" onclick="setHistoryFilter('favorites')" class="py-2 rounded-lg text-xs font-extrabold text-sky-200 hover:text-white transition">
-                        הבטוחים שלנו ⭐
+                        המועדפים שלנו ⭐
                     </button>
                 </div>
 
@@ -412,13 +418,14 @@
                         <h5 class="text-xs font-extrabold text-slate-800">ניתוח רכיבים ואלרגנים:</h5>
                         <p id="result-allergen-summary" class="text-xs font-bold"></p>
                         <p id="result-ingredients-text" class="text-[11px] text-slate-600 leading-relaxed"></p>
+                        <p id="result-source" class="text-[11px] text-slate-600 leading-relaxed mt-2 pt-2 border-t border-slate-200"></p>
                     </div>
 
                     <!-- Safe Alternatives (Shown on Red / Orange) -->
                     <div id="result-alternatives-box" class="hidden space-y-2">
                         <h5 class="text-xs font-black text-emerald-800 flex items-center gap-1.5">
                             <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
-                            <span>חלופות בטוחות באותה קטגוריה (ירוק):</span>
+                            <span>חלופות ללא אלרגן תואם באותה קטגוריה:</span>
                         </h5>
                         <div id="result-alternatives-list" class="space-y-2">
                             <!-- Rendered dynamically -->
@@ -753,7 +760,8 @@
             favorites: JSON.parse(localStorage.getItem('scansafe_favorites')) || ['p2', 'p5'],
             historyFilter: 'all',
             subscriptionPlan: localStorage.getItem('scansafe_plan') || 'family',
-            currentProduct: null
+            currentProduct: null,
+            scanned: JSON.parse(localStorage.getItem('scansafe_scanned')) || {}
         };
 
         function saveState() {
@@ -762,6 +770,7 @@
             localStorage.setItem('scansafe_history', JSON.stringify(state.history));
             localStorage.setItem('scansafe_favorites', JSON.stringify(state.favorites));
             localStorage.setItem('scansafe_plan', state.subscriptionPlan);
+            localStorage.setItem('scansafe_scanned', JSON.stringify(state.scanned));
         }
 
         // ==================== ALLERGEN EVALUATION ENGINE ====================
@@ -803,6 +812,10 @@
                     matchedTraces
                 };
             }
+            // Never show green when the database entry is too thin to judge
+            if (product.incomplete) {
+                return { status: 'unknown', profileLabel, matchedDirect: [], matchedTraces: [] };
+            }
             return {
                 status: 'safe',
                 profileLabel,
@@ -841,6 +854,11 @@
         function filterProductQuickList(query = '') {
             const container = document.getElementById('quick-products-list');
             const filtered = PRODUCTS_DB.filter(p => p.name.includes(query) || p.brand.includes(query));
+            const digits = query.replace(/[\s-]/g, '');
+            if (/^\d{8,14}$/.test(digits)) {
+                container.innerHTML = `<button onclick="lookupBarcode('${digits}')" class="text-xs font-black bg-[#1E3A5F] text-white px-3 py-2 rounded-lg">בדיקת ברקוד ${digits}</button>`;
+                return;
+            }
             container.innerHTML = filtered.map(p => `
                 <button onclick="openProductResult('${p.id}')" class="text-[11px] font-bold bg-slate-100 hover:bg-[#1E3A5F] hover:text-white text-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-200 transition">
                     ${p.name}
@@ -874,7 +892,7 @@
 
             if (state.historyFilter === 'favorites') {
                 items = state.favorites.map(favId => {
-                    const prod = PRODUCTS_DB.find(p => p.id === favId);
+                    const prod = findProduct(favId);
                     return prod ? { productId: prod.id, date: 'שמור במועדפים' } : null;
                 }).filter(Boolean);
             }
@@ -889,21 +907,22 @@
             }
 
             container.innerHTML = items.map(item => {
-                const prod = PRODUCTS_DB.find(p => p.id === item.productId);
+                const prod = findProduct(item.productId);
                 if (!prod) return '';
                 const evalRes = evaluateProduct(prod, state.activeProfileId);
                 const badgeMap = {
                     safe: 'bg-emerald-100 text-emerald-800 border-emerald-300',
                     caution: 'bg-orange-100 text-orange-800 border-orange-300',
-                    danger: 'bg-red-100 text-red-800 border-red-300'
+                    danger: 'bg-red-100 text-red-800 border-red-300',
+                    unknown: 'bg-slate-200 text-slate-800 border-slate-400'
                 };
-                const labelMap = { safe: 'בטוח', caution: 'עלול להכיל', danger: 'מכיל אלרגן' };
+                const labelMap = { safe: 'לא זוהה', caution: 'עלול להכיל', danger: 'מכיל אלרגן', unknown: 'חסר מידע' };
 
                 return `
                     <div onclick="openProductResult('${prod.id}')" class="cursor-pointer bg-white text-slate-900 rounded-2xl p-3.5 shadow flex items-center justify-between border border-slate-200">
                         <div>
-                            <h4 class="text-xs font-black text-slate-900">${prod.name}</h4>
-                            <span class="text-[11px] text-slate-500">${prod.brand} • ${item.date}</span>
+                            <h4 class="text-xs font-black text-slate-900">${esc(prod.name)}</h4>
+                            <span class="text-[11px] text-slate-500">${esc(prod.brand)} • ${item.date}</span>
                         </div>
                         <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full border ${badgeMap[evalRes.status]}">
                             ${labelMap[evalRes.status]}
@@ -912,6 +931,137 @@
                 `;
             }).join('');
         }
+
+        // ==================== REAL BARCODE SCANNING ====================
+        const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        function findProduct(id) {
+            return PRODUCTS_DB.find(p => p.id === id) || state.scanned[id];
+        }
+
+        // Words that identify each allergen, in Hebrew and English
+        const ALLERGEN_PATTERNS = {
+            'בוטנים': /בוטנ|בוטן|peanut|groundnut/i,
+            'אגוזים': /אגוז(?!\s*מוסקט)|שקד|קשיו|פקאן|פיסטוק|מקדמיה|לוזים|\bnuts?\b|almond|hazelnut|walnut|cashew|pecan|pistachio|macadamia/i,
+            'חלב': /חלב(?!ון|ונ|ה)|חמאה|חמאת(?!\s*(קקאו|בוטנים|שקדים))|שמנת|גבינ|יוגורט|קזאין|קזאינ|לקטוז|\bmilk\b|\bcream\b|cheese|whey|casein|lactose|yogh?urt|(?<!(cocoa|peanut|shea|almond) )butter/i,
+            'גלוטן': /גלוטן|חיטה|חיטת|שעור|שיפון|כוסמין|שיבולת|לתת|סולת|gluten|\bwheat\b|barley|\brye\b|\boats?\b|spelt|malt/i,
+            'ביצים': /ביצ|חלמון|חלבון ביצה|\beggs?\b|albumen/i,
+            'שומשום': /שומשו|טחינ|sesame|tahini/i,
+            'סויה': /סויה|soya?|soybean/i
+        };
+        const detectAllergens = text => ALLERGENS_LIST.filter(a => ALLERGEN_PATTERNS[a].test(text));
+
+        function validBarcode(code) {
+            if (!/^(\d{8}|\d{12}|\d{13}|\d{14})$/.test(code)) return false;
+            const d = [...code].map(Number), check = d.pop();
+            const sum = d.reverse().reduce((acc, n, i) => acc + n * (i % 2 ? 1 : 3), 0);
+            return (10 - sum % 10) % 10 === check;
+        }
+
+        function productFromOpenFoodFacts(code, p) {
+            const he = (p.ingredients_text_he || '').trim(), en = (p.ingredients_text_en || '').trim();
+            const text = (he || en || p.ingredients_text || '').replace(/\s*[\r\n]+\s*/g, ', ').trim();
+            const split = text.search(/עלול(ה|ים)? להכיל|עשוי(ה)? להכיל|may contain|traces of|עקבות/i);
+            const main = split >= 0 ? text.slice(0, split) : text, trace = split >= 0 ? text.slice(split) : '';
+            const tags = list => (list || []).join(' ; ').replace(/[a-z]{2}:/g, ' ').replace(/-/g, ' ');
+            const allergens = [...new Set([...detectAllergens(tags(p.allergens_tags)), ...detectAllergens(main)])];
+            const mayContain = [...new Set([...detectAllergens(tags(p.traces_tags)), ...detectAllergens(trace)])].filter(a => !allergens.includes(a));
+            return {
+                id: 'off_' + code, barcode: code, source: 'off',
+                name: p.product_name_he || p.product_name || p.product_name_en || 'מוצר ללא שם',
+                brand: p.brands || 'מותג לא ידוע', category: null, kosher: 'לא ידוע', kosherNote: '',
+                allergens, mayContain, ingredients: text,
+                // Only Hebrew or English ingredient lists can be checked word by word
+                incomplete: main.length < 3 || !(/[\u0590-\u05ff]/.test(text) || en)
+            };
+        }
+
+        async function lookupBarcode(code) {
+            const local = PRODUCTS_DB.find(p => p.barcode === code);
+            if (local) { openProductResult(local.id); return; }
+            if (!validBarcode(code)) { showToast('הברקוד לא תקין. בדקו את הספרות'); return; }
+            showToast('מחפש את המוצר במאגר...');
+            const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 12000);
+            try {
+                const fields = 'product_name,product_name_he,product_name_en,brands,allergens_tags,traces_tags,ingredients_text,ingredients_text_he,ingredients_text_en';
+                const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${fields}&app_name=ScanSafe`, { signal: ctrl.signal });
+                if (!res.ok && res.status !== 404) throw new Error('HTTP ' + res.status);
+                const data = res.status === 404 ? { status: 0 } : await res.json();
+                if (!data.product || data.status === 0) {
+                    showToast(`ברקוד ${code} לא נמצא במאגר. בדקו את האריזה`);
+                    return;
+                }
+                const product = productFromOpenFoodFacts(code, data.product);
+                state.scanned[product.id] = product;
+                openProductResult(product.id);
+            } catch (e) {
+                const saved = state.scanned['off_' + code];
+                if (saved) { openProductResult(saved.id); showToast('אין חיבור. מוצג מידע שנשמר בסריקה קודמת'); }
+                else showToast('לא הצלחנו להתחבר למאגר. בדקו את האינטרנט ונסו שוב');
+            } finally { clearTimeout(timer); }
+        }
+
+        let camera = null, cameraBusy = false, lastRead = '', cameraOn = false;
+
+        function cameraStatus(text) {
+            const el = document.getElementById('camera-status');
+            el.textContent = text || '';
+            el.classList.toggle('hidden', !text);
+        }
+
+        function cameraUI(on) {
+            cameraOn = on;
+            document.getElementById('camera-view').classList.toggle('hidden', !on);
+            document.getElementById('btn-camera').innerHTML = on
+                ? '<i data-lucide="camera-off" class="w-5 h-5"></i><span>עצירת המצלמה</span>'
+                : '<i data-lucide="camera" class="w-5 h-5"></i><span>הפעלת מצלמה וסריקת ברקוד</span>';
+            lucide.createIcons();
+        }
+
+        function loadScanner() {
+            if (window.Html5Qrcode) return Promise.resolve();
+            return new Promise((ok, fail) => {
+                const el = document.createElement('script');
+                el.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+                el.onload = ok; el.onerror = () => { el.remove(); fail(new Error('load')); };
+                document.head.appendChild(el);
+            });
+        }
+
+        async function toggleCamera() {
+            if (cameraBusy) return;
+            if (cameraOn) return stopCamera();
+            cameraBusy = true; lastRead = '';
+            cameraUI(true); cameraStatus('מפעיל מצלמה...');
+            try {
+                await loadScanner();
+                const F = Html5QrcodeSupportedFormats;
+                camera = new Html5Qrcode('camera-inner', { formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E], verbose: false });
+                await camera.start({ facingMode: 'environment' }, { fps: 12, qrbox: (w, h) => ({ width: Math.max(60, Math.floor(w * .85)), height: Math.max(60, Math.floor(Math.min(h * .6, w * .4))) }) }, onBarcode, () => {});
+                cameraStatus('החזיקו את הברקוד בתוך המסגרת');
+            } catch (e) {
+                const msg = String(e && (e.name || '') + ' ' + (e.message || e));
+                camera = null; cameraUI(false); cameraStatus('');
+                showToast(/NotAllowed|Permission/i.test(msg) ? 'אין הרשאה למצלמה. אשרו גישה בהגדרות הדפדפן'
+                    : /NotFound|no camera/i.test(msg) ? 'לא נמצאה מצלמה במכשיר' : 'המצלמה לא נפתחה. אפשר להקליד את הברקוד בחיפוש');
+            } finally { cameraBusy = false; }
+        }
+
+        async function stopCamera() {
+            const c = camera; camera = null;
+            if (c) { try { await c.stop(); c.clear(); } catch (e) {} }
+            cameraUI(false); cameraStatus('');
+        }
+
+        async function onBarcode(code) {
+            if (!camera || !validBarcode(code)) return;
+            if (code !== lastRead) { lastRead = code; return; }  // two identical reads before trusting it
+            if (navigator.vibrate) navigator.vibrate(80);
+            await stopCamera();
+            lookupBarcode(code);
+        }
+
+        document.addEventListener('visibilitychange', () => { if (document.hidden && cameraOn && !cameraBusy) stopCamera(); });
 
         // ==================== INTERACTIONS & SIMULATIONS ====================
         function selectActiveProfile(id) {
@@ -933,7 +1083,7 @@
         }
 
         function openProductResult(productId) {
-            const product = PRODUCTS_DB.find(p => p.id === productId);
+            const product = findProduct(productId);
             if (!product) return;
             state.currentProduct = product;
 
@@ -953,19 +1103,25 @@
             if (evalRes.status === 'safe') {
                 banner.classList.add('bg-emerald-600');
                 icon.setAttribute('data-lucide', 'check-circle-2');
-                title.textContent = 'בטוח לצריכה!';
+                title.textContent = 'לא זוהה אלרגן תואם';
                 summary.className = 'text-xs font-extrabold text-emerald-700';
-                summary.textContent = `✓ לא זוהו אלרגנים או אזהרות עקבות עבור ${evalRes.profileLabel}.`;
+                summary.textContent = `✓ במידע הקיים לא זוהו אלרגנים או אזהרות עקבות עבור ${evalRes.profileLabel}.`;
             } else if (evalRes.status === 'caution') {
                 banner.classList.add('bg-orange-500');
                 icon.setAttribute('data-lucide', 'alert-triangle');
                 title.textContent = 'זהירות – עלול להכיל';
                 summary.className = 'text-xs font-extrabold text-orange-700';
                 summary.textContent = `⚠ עלול להכיל עקבות של: ${evalRes.matchedTraces.join(', ')}`;
+            } else if (evalRes.status === 'unknown') {
+                banner.classList.add('bg-slate-600');
+                icon.setAttribute('data-lucide', 'help-circle');
+                title.textContent = 'אין מספיק מידע';
+                summary.className = 'text-xs font-extrabold text-slate-700';
+                summary.textContent = 'למוצר הזה חסרים נתוני רכיבים במאגר. אי אפשר לקבוע, בדקו את האריזה.';
             } else {
                 banner.classList.add('bg-red-600');
                 icon.setAttribute('data-lucide', 'x-octagon');
-                title.textContent = `סכנה – לא בטוח!`;
+                title.textContent = `סכנה – זוהה אלרגן`;
                 summary.className = 'text-xs font-extrabold text-red-700';
                 summary.textContent = `✕ המוצר מכיל: ${evalRes.matchedDirect.join(', ')}`;
             }
@@ -975,11 +1131,22 @@
             document.getElementById('result-product-name').textContent = product.name;
             document.getElementById('result-barcode').textContent = `ברקוד: ${product.barcode}`;
             document.getElementById('result-kosher-badge').textContent = `כשרות: ${product.kosher}`;
-            document.getElementById('result-ingredients-text').textContent = `רכיבים: ${product.ingredients}`;
+            document.getElementById('result-ingredients-text').textContent = `רכיבים: ${product.ingredients || 'לא מופיעים במאגר'}`;
+            const src = document.getElementById('result-source');
+            src.textContent = 'כלי עזר בלבד. תמיד בדקו את האריזה המקורית. ';
+            if (product.source === 'off') {
+                const a = document.createElement('a');
+                a.href = 'https://world.openfoodfacts.org/product/' + product.barcode;
+                a.target = '_blank'; a.rel = 'noopener'; a.className = 'underline font-bold';
+                a.textContent = 'מקור: Open Food Facts (ODbL)';
+                src.append('הנתונים נכתבו על ידי מתנדבים וייתכנו טעויות. ', a);
+            } else {
+                src.append('מוצר לדוגמה במאגר ההדגמה.');
+            }
 
             // Feature 4: Kosher Cross-Check Alert
             const kosherAlert = document.getElementById('result-kosher-alert');
-            if (product.kosher.includes('חזקת חלבי') || product.mayContain.includes('חלב')) {
+            if (product.kosherNote && (product.kosher.includes('חזקת חלבי') || product.mayContain.includes('חלב'))) {
                 kosherAlert.classList.remove('hidden');
                 document.getElementById('result-kosher-alert-text').textContent = product.kosherNote;
             } else {
@@ -1003,7 +1170,7 @@
                                 <p class="text-xs font-black text-emerald-950">${alt.name}</p>
                                 <span class="text-[10px] text-emerald-700">${alt.brand} • כשרות: ${alt.kosher}</span>
                             </div>
-                            <span class="bg-emerald-600 text-white text-[10px] font-extrabold px-2 py-1 rounded-lg">בטוח ✓</span>
+                            <span class="bg-emerald-600 text-white text-[10px] font-extrabold px-2 py-1 rounded-lg">לא זוהה ✓</span>
                         </div>
                     `).join('');
                 } else {
@@ -1030,7 +1197,7 @@
                 showToast('הוסר מרשימת המועדפים');
             } else {
                 state.favorites.push(state.currentProduct.id);
-                showToast('נשמר ברשימת המוצרים הבטוחים ⭐');
+                showToast('נשמר במועדפים ⭐');
             }
             saveState();
             updateFavoriteButtonUI();
@@ -1175,6 +1342,7 @@
         }
 
         function switchTab(tabName) {
+            if (tabName !== 'scan' && cameraOn && !cameraBusy) stopCamera();
             ['scan', 'profiles', 'history', 'settings'].forEach(t => {
                 document.getElementById(`view-${t}`).classList.add('hidden');
                 const btn = document.getElementById(`nav-${t}`);
@@ -1231,12 +1399,12 @@
                 const traces = dish.mayContain.filter(a => prof.allergens.includes(a));
 
                 let cardStyle = 'bg-emerald-50 border-emerald-300';
-                let badge = '<span class="text-[10px] font-black bg-emerald-600 text-white px-2 py-0.5 rounded-full shrink-0">בטוח להזמנה ✓</span>';
+                let badge = '<span class="text-[10px] font-black bg-emerald-600 text-white px-2 py-0.5 rounded-full shrink-0">לא זוהה אלרגן ✓</span>';
                 let note = 'ללא אלרגנים מהפרופיל (מומלץ לוודא סביבת עבודה נקייה מול המלצר)';
 
                 if (direct.length > 0) {
                     cardStyle = 'bg-red-50 border-red-300';
-                    badge = '<span class="text-[10px] font-black bg-red-600 text-white px-2 py-0.5 rounded-full shrink-0">לא בטוח ✕</span>';
+                    badge = '<span class="text-[10px] font-black bg-red-600 text-white px-2 py-0.5 rounded-full shrink-0">מכיל אלרגן ✕</span>';
                     note = `מכיל: ${direct.join(', ')}`;
                 } else if (traces.length > 0) {
                     cardStyle = 'bg-orange-50 border-orange-300';
