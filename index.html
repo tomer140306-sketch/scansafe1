@@ -47,7 +47,7 @@
         <!-- Top Brand Header -->
         <header class="bg-[#162C49]/95 backdrop-blur-md px-4 pt-3.5 pb-2.5 border-b border-white/10 sticky top-0 z-20">
             <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
+                <button onclick="openWelcome()" aria-label="ScanSafe, הצגת מסך הפתיחה" class="flex items-center gap-2.5 text-right">
                     <!-- Brand Shield & Barcode Logo -->
                     <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 shadow-inner">
                         <i data-lucide="shield-check" class="w-5 h-5"></i>
@@ -56,7 +56,7 @@
                         <h1 class="text-lg font-black tracking-tight text-white leading-none">ScanSafe</h1>
                         <p class="text-[11px] text-sky-200/80 font-medium mt-0.5">סורק אלרגנים חכם למשפחה</p>
                     </div>
-                </div>
+                </button>
 
                 <!-- Feature 7: Emergency Card / EpiPen SOS Button -->
                 <button onclick="openEmergencyModal()" class="sos-pulse flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 rounded-full text-xs font-extrabold shadow-lg border border-red-400/50 transition active:scale-95">
@@ -380,6 +380,28 @@
                 <span class="text-[11px]">הגדרות</span>
             </button>
         </nav>
+
+        <!-- ==================== WELCOME SCREEN (first visit) ==================== -->
+        <div id="welcome-screen" role="dialog" aria-modal="true" aria-labelledby="welcome-title" class="hidden fixed inset-0 z-40 flex justify-center bg-[#0F2440]">
+            <div class="w-full max-w-[430px] h-full overflow-y-auto bg-gradient-to-b from-[#1E3A5F] to-[#112239] px-6 py-8 flex flex-col">
+                <div class="w-20 h-20 rounded-3xl bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-emerald-400 mx-auto shrink-0">
+                    <i data-lucide="shield-check" class="w-11 h-11"></i>
+                </div>
+                <h2 id="welcome-title" class="text-2xl font-black text-center mt-4 leading-tight">ברוכים הבאים ל-ScanSafe</h2>
+                <p class="text-base text-sky-100 text-center mt-2 leading-relaxed">בדיקת אלרגנים בקנייה, לפי הפרופיל של הילד שלכם</p>
+
+                <ul class="mt-6 space-y-3 text-base font-bold">
+                    <li class="flex items-center gap-3"><i data-lucide="scan-barcode" class="w-6 h-6 text-emerald-400 shrink-0"></i>סורקים ברקוד עם המצלמה</li>
+                    <li class="flex items-center gap-3"><i data-lucide="palette" class="w-6 h-6 text-emerald-400 shrink-0"></i>מקבלים תשובה בצבע: ירוק, כתום או אדום</li>
+                    <li class="flex items-center gap-3"><i data-lucide="users" class="w-6 h-6 text-emerald-400 shrink-0"></i>פרופיל לכל ילד במשפחה</li>
+                </ul>
+
+                <h3 class="text-lg font-black mt-7 mb-3">עבור מי בודקים?</h3>
+                <div id="welcome-profiles" class="space-y-2.5"></div>
+
+                <p class="text-sm text-sky-100/90 leading-relaxed mt-6">גרסת הדגמה, כלי עזר בלבד. גם כשהתוצאה ירוקה, תמיד בודקים את האריזה.</p>
+            </div>
+        </div>
 
         <!-- ==================== MODAL 1: SCAN RESULT DRAWER ==================== -->
         <div id="result-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -1078,6 +1100,29 @@
         document.addEventListener('visibilitychange', () => { if (document.hidden && cameraOn && !cameraBusy) stopCamera(); });
 
         // ==================== INTERACTIONS & SIMULATIONS ====================
+        // ==================== WELCOME SCREEN ====================
+        function openWelcome() {
+            if (cameraOn && !cameraBusy) stopCamera();
+            const row = 'w-full min-h-[56px] rounded-2xl px-4 py-2.5 flex items-center justify-between text-right transition active:scale-95 ';
+            document.getElementById('welcome-profiles').innerHTML = state.profiles.map(p => `
+                <button onclick="finishWelcome('${p.id}')" class="${row}bg-emerald-500 hover:bg-emerald-400 text-slate-950">
+                    <span><span class="block text-base font-black">${esc(p.name)}</span><span class="block text-sm font-medium">${esc(p.allergens.join(', '))}</span></span>
+                    <i data-lucide="chevron-left" class="w-5 h-5 shrink-0"></i>
+                </button>`).join('') + `
+                <button onclick="finishWelcome(); openAddProfileModal()" class="${row}bg-white/10 hover:bg-white/20 border border-white/25 text-white">
+                    <span class="text-base font-black">הוספת ילד חדש</span><i data-lucide="plus" class="w-5 h-5 shrink-0"></i>
+                </button>`;
+            document.getElementById('welcome-screen').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function finishWelcome(profileId) {
+            if (profileId) selectActiveProfile(profileId);
+            localStorage.setItem('scansafe_welcomed', '1');
+            document.getElementById('welcome-screen').classList.add('hidden');
+            switchTab('scan');
+        }
+
         function selectActiveProfile(id) {
             state.activeProfileId = id;
             saveState();
@@ -1538,6 +1583,7 @@
             renderProfilePills();
             filterProductQuickList();
             lucide.createIcons();
+            if (!localStorage.getItem('scansafe_welcomed')) openWelcome();
         };
     </script>
 </body>
